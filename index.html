@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>骆驼检索 · 豆包AI版</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --doubao: #2E6FF2;
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-secondary: #718096;
+            --border: #e2e8f0;
+            --answer-bg: #f0fff4;
+            --answer-text: #276749;
+            --ai-bg: #eff6ff;
+            --ai-text: #1e40af;
+            --highlight: #fef08a;
+        }
+
+        [data-theme="dark"] {
+            --primary: #7f9cf5;
+            --secondary: #9f7aea;
+            --doubao: #4C8BFF;
+            --bg: #1a202c;
+            --card-bg: #2d3748;
+            --text: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --border: #4a5568;
+            --answer-bg: #234e52;
+            --answer-text: #68d391;
+            --ai-bg: #1e3a5f;
+            --ai-text: #93c5fd;
+            --highlight: #d69e2e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 70px;
+            transition: background 0.3s, color 0.3s;
+            overflow-x: hidden;
+            font-size: 16px;
+        }
+
+        /* 登录页 */
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .login-icon { font-size: 4rem; margin-bottom: 15px; }
+        .login-title { font-size: 1.5rem; font-weight: 600; margin-bottom: 8px; color: #2d3748; }
+        .login-subtitle { font-size: 0.9rem; color: #718096; margin-bottom: 30px; }
+        .login-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .login-input:focus { border-color: #667eea; }
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .login-btn:active { transform: scale(0.98); }
+        .login-error { color: #e53e3e; font-size: 0.85rem; margin-bottom: 15px; min-height: 20px; }
+        .login-tip {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #a0aec0;
+            line-height: 1.5;
+        }
+
+        /* 顶部状态栏 */
+        .status-bar {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 15px 20px 18px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .status-bar h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+        .stats-row { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: 0.9; }
+
+        /* 搜索区域 */
+        .search-section {
+            padding: 12px;
+            background: var(--card-bg);
+            margin: -10px 12px 12px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            position: relative;
+            z-index: 10;
+            transition: background 0.3s;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            transition: background 0.3s;
+        }
+        .search-box svg { width: 20px; height: 20px; color: var(--text-secondary); margin-right: 10px; flex-shrink: 0; }
+        .search-box input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            color: var(--text);
+            outline: none;
+            min-width: 0;
+        }
+        .search-box input::placeholder { color: var(--text-secondary); }
+        .clear-btn {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            color: white;
+            border: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+        .clear-btn.show { display: flex; }
+
+        /* AI快捷按钮 */
+        .ai-quick-btn {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, var(--doubao) 0%, #5B8DEF 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 12px;
+            transition: transform 0.15s;
+        }
+        .ai-quick-btn:active { transform: scale(0.98); }
+
+        /* AI回答卡片 */
+        .ai-answer-card {
+            background: var(--ai-bg);
+            border-radius: 14px;
+            padding: 16px;
+            margin: 0 12px 12px;
+            color: var(--ai-text);
+            line-height: 1.6;
+            font-size: 0.92rem;
+        }
+        .ai-answer-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ai-loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .ai-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--ai-text);
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* 搜索历史 */
+        .search-history {
+            display: none;
+            margin-bottom: 12px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+        .search-history.show { display: block; }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .history-clear { cursor: pointer; color: var(--primary); }
+        .history-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .history-tag {
+            padding: 5px 12px;
+            background: var(--bg);
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .history-tag:active { transform: scale(0.95); background: var(--primary); color: white; }
+
+        /* 筛选标签 */
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .filter-row::-webkit-scrollbar { display: none; }
+        .filter-chip {
+            padding: 7px 14px;
+            background: var(--bg);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+        }
+        .filter-chip.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            transform: scale(1.02);
+        }
+
+        .sub-filter {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+        .sub-filter select {
+            flex: 1;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--bg);
+            color: var(--text);
+            outline: none;
+        }
+
+        /* 结果统计 */
+        .result-header {
+            padding: 2px 20px 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result-header strong { color: var(--primary); font-size: 1rem; }
+        .reset-filter { color: var(--primary); cursor: pointer; font-size: 0.8rem; }
+
+        /* 题目列表 */
+        .question-list { padding: 0 12px; }
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: transform 0.15s;
+            position: relative;
+        }
+        .question-card:active { transform: scale(0.99); }
+
+        .question-meta {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .meta-badge {
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 500;
+        }
+        .meta-chapter { background: #ebf8ff; color: #2b6cb0; }
+        [data-theme="dark"] .meta-chapter { background: #2a4365; color: #90cdf4; }
+        .meta-type { background: #faf5ff; color: #6b46c1; }
+        [data-theme="dark"] .meta-type { background: #44337a; color: #d6bcfa; }
+
+        .favorite-btn {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 1.25rem;
+            transition: transform 0.2s;
+        }
+        .favorite-btn:active { transform: scale(1.2); }
+
+        .question-title {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            font-weight: 500;
+            margin-bottom: 10px;
+            padding-right: 36px;
+        }
+        .question-options { margin-bottom: 10px; }
+        .option-item {
+            padding: 4px 0;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .answer-box {
+            background: var(--answer-bg);
+            padding: 9px 12px;
+            border-radius: 10px;
+            color: var(--answer-text);
+            font-size: 0.88rem;
+            font-weight: 500;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            transition: background 0.3s, color 0.3s;
+        }
+        .answer-box::before { content: "✓"; font-weight: bold; flex-shrink: 0; }
+        .highlight { background: var(--highlight); padding: 1px 2px; border-radius: 3px; }
+
+        /* 答题模式 */
+        .quiz-mode .answer-box { display: none; }
+        .show-answer-btn {
+            display: none;
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .quiz-mode .show-answer-btn { display: block; }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        .empty-icon { font-size: 3.5rem; margin-bottom: 12px; opacity: 0.5; }
+        .empty-state p { font-size: 0.95rem; }
+        .empty-tip { font-size: 0.8rem; margin-top: 8px; opacity: 0.8; }
+        .empty-ai-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: var(--doubao);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0; right: 0;
+            background: var(--card-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            padding-bottom: calc(8px + env(safe-area-inset-bottom));
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            z-index: 100;
+            transition: background 0.3s;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.2s;
+            font-size: 0.7rem;
+            gap: 3px;
+        }
+        .nav-item.active { color: var(--primary); }
+        .nav-item svg { width: 22px; height: 22px; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* 设置页 */
+        .settings-page { padding: 15px 20px; }
+        .setting-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .setting-item:last-child { border-bottom: none; }
+        .setting-label { font-size: 0.95rem; }
+        .setting-desc { font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px; }
+        
+        /* 动态密码显示 */
+        .dynamic-pwd-display {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary);
+            letter-spacing: 2px;
+            font-family: monospace;
+        }
+        .dynamic-pwd-timer {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-align: right;
+            margin-top: 2px;
+        }
+
+        /* 开关 */
+        .switch { position: relative; width: 48px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px; width: 20px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        .font-size-control { display: flex; align-items: center; gap: 12px; }
+        .font-btn {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toast {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.25s;
+            pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+
+        .scroll-top {
+            position: fixed;
+            bottom: 80px;
+            right: 18px;
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: var(--card-bg);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            border: none;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            font-size: 1.1rem;
+        }
+        .scroll-top.show { display: flex; }
+
+        .footer { text-align: center; padding: 15px; color: var(--text-secondary); font-size: 0.75rem; }
+
+        @media (min-width: 768px) {
+            .container { max-width: 800px; margin: 0 auto; }
+            .search-section { margin: -10px auto 12px; max-width: 760px; }
+            .question-list { max-width: 784px; margin: 0 auto; }
+            .ai-answer-card { max-width: 760px; margin-left: auto; margin-right: auto; }
+            .bottom-nav { max-width: 800px; left: 50%; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录页 -->
+    <div class="login-page" id="loginPage">
+        <div class="login-card">
+            <div class="login-icon">📚</div>
+            <h1 class="login-title">骆驼检索 · 豆包AI版</h1>
+            <p class="login-subtitle">本地题库 + 豆包AI · 题题都有答案</p>
+            <div class="login-error" id="loginError"></div>
+            <input type="password" class="login-input" id="passwordInput" placeholder="请输入访问密码" onkeypress="if(event.key==='Enter')doLogin()">
+            <button class="login-btn" onclick="doLogin()">进入题库</button>
+            <p class="login-tip">支持固定密码 + 动态密码双验证<br>动态密码每分钟自动更新</p>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="mainApp" style="display:none;">
+        <!-- 首页 -->
+        <div class="page active" id="homePage">
+            <div class="status-bar">
+                <h1>📚 骆驼检索</h1>
+                <div class="stats-row">
+                    <span>📝 <span id="totalCount">0</span> 道题</span>
+                    <span>📖 <span id="chapterCount">0</span> 章节</span>
+                    <span>⭐ <span id="favCount">0</span> 收藏</span>
+                </div>
+            </div>
+
+            <div class="search-section">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="m21 21-4.35-4.35"/>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="搜索题目、选项、答案...">
+                    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+                </div>
+
+                <!-- 豆包AI快捷入口 -->
+                <button class="ai-quick-btn" onclick="askDoubao()">
+                    🤖 直接问豆包AI · 不会的题一键解答
+                </button>
+
+                <!-- 搜索历史 -->
+                <div class="search-history" id="searchHistory">
+                    <div class="history-header">
+                        <span>搜索历史</span>
+                        <span class="history-clear" onclick="clearHistory()">清空</span>
+                    </div>
+                    <div class="history-tags" id="historyTags"></div>
+                </div>
+
+                <div class="filter-row" id="typeFilters">
+                    <div class="filter-chip active" data-type="">全部</div>
+                    <div class="filter-chip" data-type="单选题">单选</div>
+                    <div class="filter-chip" data-type="多选题">多选</div>
+                    <div class="filter-chip" data-type="判断题">判断</div>
+                    <div class="filter-chip" data-type="简答题">简答</div>
+                    <div class="filter-chip" data-type="论述题">论述</div>
+                </div>
+
+                <div class="sub-filter">
+                    <select id="chapterSelect">
+                        <option value="">全部章节</option>
+                    </select>
+                    <select id="sortSelect">
+                        <option value="default">默认排序</option>
+                        <option value="chapter">按章节排序</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- AI回答展示区 -->
+            <div id="aiAnswerArea" style="display:none;"></div>
+
+            <div class="result-header">
+                <span>找到 <strong id="resultCount">0</strong> 道题目</span>
+                <span class="reset-filter" onclick="resetFilter()">重置筛选</span>
+            </div>
+
+            <div class="question-list" id="questionList">
+                <div class="empty-state">
+                    <div class="empty-icon">🔍</div>
+                    <p>输入关键词开始搜索</p>
+                    <p class="empty-tip">搜不到的题，点击上方「直接问豆包AI」</p>
+                </div>
+            </div>
+
+            <div class="footer">骆驼检索 v3.0 · 豆包AI接入版</div>
+        </div>
+
+        <!-- 收藏页 -->
+        <div class="page" id="favoritePage">
+            <div class="status-bar">
+                <h1>⭐ 我的收藏</h1>
+                <div class="stats-row">
+                    <span>已收藏 <span id="favTotal">0</span> 道题</span>
+                </div>
+            </div>
+            <div class="question-list" id="favoriteList" style="padding-top: 15px;">
+                <div class="empty-state">
+                    <div class="empty-icon">⭐</div>
+                    <p>还没有收藏的题目</p>
+                    <p style="font-size: 0.85rem; margin-top: 8px; opacity: 0.7;">点击题目右上角的星星收藏</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置页 -->
+        <div class="page" id="settingsPage">
+            <div class="status-bar"><h1>⚙️ 设置</h1></div>
+            <div class="settings-page">
+                <!-- 动态密码卡片 -->
+                <div class="setting-card">
+                    <div class="setting-item">
+                        <div>
+                            <div class="setting-label">🔑 当前动态密码</div>
+                            <div class="setting-desc">每分钟自动刷新，前后1分钟有效</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="dynamic-pwd-display" id="dynamicPwdShow">------</div>
+                            <div class="dynamic-pwd-timer" id="dynamicPwdTimer">剩余 00 秒</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-card">
+                    <div class="setting-item">
+                        <div>
+                            <div class="setting-label">🌙 夜间模式</div>
+                            <div class="setting-desc">保护眼睛，适合夜间使用</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="darkModeSwitch" onchange="toggleDarkMode()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <div>
+                            <div class="setting-label">📝 答题模式</div>
+                            <div class="setting-desc">隐藏答案，先做题再查看</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="quizModeSwitch" onchange="toggleQuizMode()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="setting-card">
+                    <div class="setting-item">
+                        <div class="setting-label">🔤 字体大小</div>
+                        <div class="font-size-control">
+                            <button class="font-btn" onclick="changeFontSize(-1)">A-</button>
+                            <span id="fontSizeLabel">中</span>
+                            <button class="font-btn" onclick="changeFontSize(1)">A+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-card">
+                    <div class="setting-item" onclick="clearAllFavorites()">
+                        <div>
+                            <div class="setting-label" style="color: #e53e3e;">🗑️ 清除所有收藏</div>
+                            <div class="setting-desc">删除所有收藏的题目</div>
+                        </div>
+                    </div>
+                    <div class="setting-item" onclick="logout()">
+                        <div>
+                            <div class="setting-label" style="color: #e53e3e;">🚪 退出登录</div>
+                            <div class="setting-desc">返回登录页面</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; color: var(--text-secondary); font-size: 0.8rem; margin-top: 25px;">
+                    <p>骆驼检索 v3.0 · 豆包AI接入版</p>
+                    <p style="margin-top: 5px;">共 855 道题目 · 7 个章节</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item active" data-page="homePage" onclick="switchPage('homePage')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="m21 21-4.35-4.35"/>
+                </svg>
+                <span>搜索</span>
+            </div>
+            <div class="nav-item" data-page="favoritePage" onclick="switchPage('favoritePage')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <span>收藏</span>
+            </div>
+            <div class="nav-item" data-page="settingsPage" onclick="switchPage('settingsPage')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                <span>设置</span>
+            </div>
+        </div>
+
+        <button class="scroll-top" id="scrollTopBtn" onclick="scrollToTop()">↑</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="data.js"></script>
+    <script>
+        // ========== 配置 ==========
+        const ACCESS_PASSWORD = '123456'; // 默认固定密码
+        const DYNAMIC_SECRET = 'luotuojiansuo2024'; // 动态密码密钥
+        const DYNAMIC_PASSWORD_LENGTH = 6;
+        const PAGE_SIZE = 50;
+        const AI_API_PATH = 'https://1448239188-hl7evi10ot.ap-guangzhou.tencentscf.com';
+
+        // ========== 状态缓存 ==========
+        const $ = id => document.getElementById(id);
+        let searchIndex = new Map();
+        let currentResults = [];
+        let currentPage = 0;
+        let isLoadingMore = false;
+
+        let state = {
+            type: '',
+            chapter: '',
+            keyword: '',
+            favorites: JSON.parse(localStorage.getItem('favorites') || '[]'),
+            fontSize: parseInt(localStorage.getItem('fontSize') || '16'),
+            darkMode: localStorage.getItem('darkMode') === 'true',
+            quizMode: localStorage.getItem('quizMode') === 'true',
+            history: JSON.parse(localStorage.getItem('searchHistory') || '[]'),
+            isLoggedIn: localStorage.getItem('isLoggedIn') === 'true'
+        };
+
+        // ========== 动态密码算法 ==========
+        function generateDynamicPassword(offset = 0) {
+            const minuteStamp = Math.floor(Date.now() / 60000) + offset;
+            const seed = DYNAMIC_SECRET + minuteStamp.toString();
+            
+            let hash = 0;
+            for (let i = 0; i < seed.length; i++) {
+                hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+                hash |= 0;
+            }
+            
+            const numStr = Math.abs(hash).toString().padStart(DYNAMIC_PASSWORD_LENGTH, '0');
+            return numStr.slice(0, DYNAMIC_PASSWORD_LENGTH);
+        }
+
+        function verifyPassword(input) {
+            if (input === ACCESS_PASSWORD) return true;
+            for (let offset = -1; offset <= 1; offset++) {
+                if (input === generateDynamicPassword(offset)) return true;
+            }
+            return false;
+        }
+
+        function updateDynamicPwdDisplay() {
+            const pwdEl = $('dynamicPwdShow');
+            const timerEl = $('dynamicPwdTimer');
+            if (!pwdEl || !timerEl) return;
+            
+            pwdEl.textContent = generateDynamicPassword(0);
+            const secondsLeft = 60 - new Date().getSeconds();
+            timerEl.textContent = `剩余 ${secondsLeft.toString().padStart(2, '0')} 秒`;
+        }
+
+        function startDynamicPwdTimer() {
+            updateDynamicPwdDisplay();
+            setInterval(updateDynamicPwdDisplay, 1000);
+        }
+
+        // ========== 登录逻辑 ==========
+        if (state.isLoggedIn) showMainApp();
+
+        function doLogin() {
+            const pwd = $('passwordInput').value.trim();
+            const error = $('loginError');
+            
+            if (!pwd) {
+                error.textContent = '请输入访问密码';
+                return;
+            }
+            
+            if (verifyPassword(pwd)) {
+                localStorage.setItem('isLoggedIn', 'true');
+                state.isLoggedIn = true;
+                showMainApp();
+            } else {
+                error.textContent = '密码错误，请重试';
+                $('passwordInput').value = '';
+            }
+        }
+
+        function logout() {
+            if (confirm('确定退出登录？')) {
+                localStorage.removeItem('isLoggedIn');
+                location.reload();
+            }
+        }
+
+        function showMainApp() {
+            $('loginPage').style.display = 'none';
+            $('mainApp').style.display = 'block';
+            initApp();
+            startDynamicPwdTimer();
+        }
+
+        // ========== 初始化 ==========
+        function initApp() {
+            buildSearchIndex();
+            initStats();
+            initChapterSelect();
+            initFilters();
+            initSearch();
+            initScrollLoad();
+            loadSettings();
+            renderHistory();
+            updateFavCount();
+            
+            setTimeout(() => $('searchInput').focus(), 100);
+        }
+
+        // 构建倒排搜索索引
+        function buildSearchIndex() {
+            questionBank.forEach((q, idx) => {
+                const text = (q.title + ' ' + q.option + ' ' + q.answer).toLowerCase();
+                const words = text.split(/[\s，。、；：？！,.?!;:()（）【】\[\]《》""''`]+/).filter(w => w.length > 0);
+                words.forEach(word => {
+                    if (!searchIndex.has(word)) searchIndex.set(word, new Set());
+                    searchIndex.get(word).add(idx);
+                });
+            });
+        }
+
+        function initStats() {
+            const chapters = [...new Set(questionBank.map(q => q.chapter))];
+            $('totalCount').textContent = questionBank.length;
+            $('chapterCount').textContent = chapters.length;
+        }
+
+        function initChapterSelect() {
+            const chapters = [...new Set(questionBank.map(q => q.chapter))].sort();
+            const select = $('chapterSelect');
+            chapters.forEach(chap => {
+                const opt = document.createElement('option');
+                opt.value = chap;
+                opt.textContent = chap;
+                select.appendChild(opt);
+            });
+            select.addEventListener('change', () => {
+                state.chapter = select.value;
+                doSearch();
+            });
+        }
+
+        function initFilters() {
+            document.querySelectorAll('#typeFilters .filter-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('#typeFilters .filter-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    state.type = chip.dataset.type;
+                    doSearch();
+                });
+            });
+        }
+
+        function initSearch() {
+            const input = $('searchInput');
+            const clearBtn = $('clearBtn');
+            
+            input.addEventListener('input', () => {
+                const val = input.value.trim();
+                state.keyword = val.toLowerCase();
+                clearBtn.classList.toggle('show', val.length > 0);
+                $('searchHistory').classList.toggle('show', val.length === 0 && state.history.length > 0);
+                debounce(doSearch, 120)();
+            });
+
+            input.addEventListener('focus', () => {
+                if (input.value === '' && state.history.length > 0) {
+                    $('searchHistory').classList.add('show');
+                }
+            });
+
+            input.addEventListener('blur', () => {
+                setTimeout(() => $('searchHistory').classList.remove('show'), 200);
+            });
+        }
+
+        function debounce(fn, delay) {
+            let timer;
+            return () => {
+                clearTimeout(timer);
+                timer = setTimeout(fn, delay);
+            };
+        }
+
+        // ========== 搜索核心 ==========
+        function doSearch() {
+            $('aiAnswerArea').style.display = 'none';
+
+            let resultSet;
+
+            if (state.keyword) {
+                const keywords = state.keyword.split(/\s+/).filter(k => k.length > 0);
+                resultSet = new Set();
+                
+                keywords.forEach(kw => {
+                    let matched = new Set();
+                    searchIndex.forEach((idxSet, word) => {
+                        if (word.includes(kw)) idxSet.forEach(idx => matched.add(idx));
+                    });
+                    
+                    resultSet = resultSet.size === 0 ? matched : new Set([...resultSet].filter(x => matched.has(x)));
+                });
+
+                if (resultSet.size === 0) {
+                    questionBank.forEach((q, idx) => {
+                        if (q.title.toLowerCase().includes(state.keyword) ||
+                            q.option.toLowerCase().includes(state.keyword) ||
+                            q.answer.toLowerCase().includes(state.keyword)) {
+                            resultSet.add(idx);
+                        }
+                    });
+                }
+            } else {
+                resultSet = new Set(questionBank.map((_, i) => i));
+            }
+
+            if (state.type) resultSet = new Set([...resultSet].filter(idx => questionBank[idx].type === state.type));
+            if (state.chapter) resultSet = new Set([...resultSet].filter(idx => questionBank[idx].chapter === state.chapter));
+
+            currentResults = [...resultSet].map(idx => questionBank[idx]);
+            currentPage = 0;
+
+            $('resultCount').textContent = currentResults.length;
+            renderResults(true);
+
+            if (currentResults.length === 0 && state.keyword) showEmptyAiButton();
+
+            if (state.keyword && !state.history.includes(state.keyword)) {
+                state.history.unshift(state.keyword);
+                state.history = state.history.slice(0, 10);
+                localStorage.setItem('searchHistory', JSON.stringify(state.history));
+                renderHistory();
+            }
+        }
+
+        function showEmptyAiButton() {
+            $('questionList').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">😔</div>
+                    <p>本地题库未找到匹配题目</p>
+                    <p class="empty-tip">可以调用豆包AI为你解答</p>
+                    <button class="empty-ai-btn" onclick="askDoubao()">
+                        🤖 让豆包AI解答此题
+                    </button>
+                </div>
+            `;
+        }
+
+        // 分批渲染
+        function renderResults(reset = false) {
+            const container = $('questionList');
+            
+            if (reset) {
+                container.innerHTML = '';
+                currentPage = 0;
+            }
+
+            if (currentResults.length === 0) return;
+
+            const start = currentPage * PAGE_SIZE;
+            const end = Math.min(start + PAGE_SIZE, currentResults.length);
+            const fragment = document.createDocumentFragment();
+
+            for (let i = start; i < end; i++) {
+                fragment.appendChild(createQuestionCard(currentResults[i]));
+            }
+
+            container.appendChild(fragment);
+            currentPage++;
+            isLoadingMore = false;
+        }
+
+        function createQuestionCard(q) {
+            const card = document.createElement('div');
+            card.className = `question-card ${state.quizMode ? 'quiz-mode' : ''}`;
+            
+            const isFav = state.favorites.some(f => f.title === q.title && f.chapter === q.chapter);
+            const title = highlight(q.title);
+            const option = highlight(q.option);
+            const answer = highlight(q.answer);
+
+            card.innerHTML = `
+                <button class="favorite-btn" onclick='toggleFavorite(this, ${JSON.stringify(q)})'>
+                    ${isFav ? '⭐' : '☆'}
+                </button>
+                <div class="question-meta">
+                    <span class="meta-badge meta-chapter">${q.chapter}</span>
+                    <span class="meta-badge meta-type">${q.type}</span>
+                </div>
+                <div class="question-title">${title}</div>
+                ${q.option ? `<div class="question-options"><div class="option-item">${option.replace(/\n/g, '</div><div class="option-item">')}</div></div>` : ''}
+                <button class="show-answer-btn" onclick="this.nextElementSibling.style.display='flex'; this.style.display='none'">显示答案</button>
+                <div class="answer-box">${answer}</div>
+            `;
+            return card;
+        }
+
+        function highlight(text) {
+            if (!state.keyword) return text;
+            const kw = state.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return text.replace(new RegExp(`(${kw})`, 'gi'), '<span class="highlight">$1</span>');
+        }
+
+        // 滚动加载
+        function initScrollLoad() {
+            window.addEventListener('scroll', () => {
+                const scrollTop = window.scrollY;
+                $('scrollTopBtn').classList.toggle('show', scrollTop > 300);
+
+                if (!isLoadingMore && 
+                    window.innerHeight + scrollTop >= document.body.offsetHeight - 200 &&
+                    currentPage * PAGE_SIZE < currentResults.length) {
+                    isLoadingMore = true;
+                    renderResults(false);
+                }
+            });
+        }
+
+        function clearSearch() {
+            $('searchInput').value = '';
+            $('clearBtn').classList.remove('show');
+            state.keyword = '';
+            $('aiAnswerArea').style.display = 'none';
+            $('searchHistory').classList.add('show');
+            doSearch();
+            $('searchInput').focus();
+        }
+
+        function resetFilter() {
+            state.type = '';
+            state.chapter = '';
+            document.querySelectorAll('#typeFilters .filter-chip').forEach(c => c.classList.remove('active'));
+            document.querySelector('#typeFilters .filter-chip').classList.add('active');
+            $('chapterSelect').value = '';
+            doSearch();
+            showToast('已重置筛选条件');
+        }
+
+        // ========== 搜索历史 ==========
+        function renderHistory() {
+            const container = $('historyTags');
+            container.innerHTML = '';
+            state.history.forEach(word => {
+                const tag = document.createElement('div');
+                tag.className = 'history-tag';
+                tag.textContent = word;
+                tag.onclick = () => {
+                    $('searchInput').value = word;
+                    state.keyword = word.toLowerCase();
+                    $('clearBtn').classList.add('show');
+                    $('searchHistory').classList.remove('show');
+                    doSearch();
+                };
+                container.appendChild(tag);
+            });
+        }
+
+        function clearHistory() {
+            state.history = [];
+            localStorage.removeItem('searchHistory');
+            $('searchHistory').classList.remove('show');
+            showToast('已清空历史');
+        }
+
+        // ========== 收藏功能 ==========
+        function toggleFavorite(btn, q) {
+            const idx = state.favorites.findIndex(f => f.title === q.title && f.chapter === q.chapter);
+            if (idx > -1) {
+                state.favorites.splice(idx, 1);
+                btn.textContent = '☆';
+                showToast('已取消收藏');
+            } else {
+                state.favorites.push(q);
+                btn.textContent = '⭐';
+                showToast('已收藏');
+            }
+            localStorage.setItem('favorites', JSON.stringify(state.favorites));
+            updateFavCount();
+            renderFavorites();
+        }
+
+        function updateFavCount() {
+            $('favCount').textContent = state.favorites.length;
+            $('favTotal').textContent = state.favorites.length;
+        }
+
+        function renderFavorites() {
+            const container = $('favoriteList');
+            if (state.favorites.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">⭐</div>
+                        <p>还没有收藏的题目</p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = '';
+            const fragment = document.createDocumentFragment();
+            state.favorites.forEach(q => fragment.appendChild(createQuestionCard(q)));
+            container.appendChild(fragment);
+        }
+
+        function clearAllFavorites() {
+            if (state.favorites.length === 0) return showToast('暂无收藏');
+            if (confirm('确定清除所有收藏？')) {
+                state.favorites = [];
+                localStorage.setItem('favorites', '[]');
+                updateFavCount();
+                renderFavorites();
+                doSearch();
+                showToast('已清除全部收藏');
+            }
+        }
+
+        // ========== 页面切换 ==========
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            $(pageId).classList.add('active');
+            document.querySelector(`.nav-item[data-page="${pageId}"]`).classList.add('active');
+            
+            if (pageId === 'favoritePage') renderFavorites();
+            window.scrollTo(0, 0);
+        }
+
+        // ========== 设置功能 ==========
+        function toggleDarkMode() {
+            state.darkMode = $('darkModeSwitch').checked;
+            document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+            localStorage.setItem('darkMode', state.darkMode);
+        }
+
+        function toggleQuizMode() {
+            state.quizMode = $('quizModeSwitch').checked;
+            localStorage.setItem('quizMode', state.quizMode);
+            doSearch();
+            renderFavorites();
+            showToast(state.quizMode ? '已开启答题模式' : '已关闭答题模式');
+        }
+
+        function changeFontSize(delta) {
+            state.fontSize = Math.max(12, Math.min(22, state.fontSize + delta));
+            document.documentElement.style.fontSize = state.fontSize + 'px';
+            localStorage.setItem('fontSize', state.fontSize);
+            
+            const labels = ['特小', '小', '中', '大', '特大'];
+            const idx = Math.round((state.fontSize - 12) / 2);
+            $('fontSizeLabel').textContent = labels[Math.min(idx, 4)];
+        }
+
+        function loadSettings() {
+            $('darkModeSwitch').checked = state.darkMode;
+            document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+            
+            $('quizModeSwitch').checked = state.quizMode;
+            
+            document.documentElement.style.fontSize = state.fontSize + 'px';
+            const labels = ['特小', '小', '中', '大', '特大'];
+            const idx = Math.round((state.fontSize - 12) / 2);
+            $('fontSizeLabel').textContent = labels[Math.min(idx, 4)];
+        }
+
+        // ========== 豆包AI功能 ==========
+        async function askDoubao() {
+            const question = state.keyword || $('searchInput').value.trim();
+            if (!question) {
+                showToast('请先输入题目内容');
+                return;
+            }
+
+            const area = $('aiAnswerArea');
+            area.style.display = 'block';
+            area.innerHTML = `
+                <div class="ai-answer-card">
+                    <div class="ai-answer-title">🤖 豆包AI正在思考中...</div>
+                    <div class="ai-loading">
+                        <div class="ai-spinner"></div>
+                        <span>正在生成答案，请稍候</span>
+                    </div>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(AI_API_PATH, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+
+                const data = await response.json();
+                
+                if (data.error) throw new Error(data.error);
+
+                const formattedAnswer = data.answer.replace(/\n/g, '<br>');
+                area.innerHTML = `
+                    <div class="ai-answer-card">
+                        <div class="ai-answer-title">🤖 豆包AI解答</div>
+                        <div>${formattedAnswer}</div>
+                    </div>
+                `;
+
+            } catch (error) {
+                area.innerHTML = `
+                    <div class="ai-answer-card" style="background: #fff5f5; color: #c53030;">
+                        <div class="ai-answer-title">❌ 调用失败</div>
+                        <div>${error.message}</div>
+                        <p style="font-size:0.8rem; margin-top:8px; opacity:0.8;">
+                            请检查网络或稍后重试，也可直接打开豆包APP查询
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        // ========== 工具函数 ==========
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToast(msg) {
+            const toast = $('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 1500);
+        }
+    </script>
+</body>
+</html>
